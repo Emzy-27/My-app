@@ -46,15 +46,34 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                AppHubScreen()
+            val prefs = remember { getSharedPreferences("hub_prefs", Context.MODE_PRIVATE) }
+            var isDarkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
+
+            val colorScheme = if (isDarkMode) darkColorScheme() else lightColorScheme()
+
+            MaterialTheme(colorScheme = colorScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    AppHubScreen(
+                        isDarkMode = isDarkMode,
+                        onDarkModeChange = { enabled ->
+                            isDarkMode = enabled
+                            prefs.edit().putBoolean("dark_mode", enabled).apply()
+                        }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun AppHubScreen() {
+fun AppHubScreen(
+    isDarkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("hub_prefs", Context.MODE_PRIVATE) }
 
@@ -252,6 +271,17 @@ fun AppHubScreen() {
                         onValueChange = { draftName = it },
                         label = { Text("App Name") }
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Dark Mode")
+                        Switch(
+                            checked = isDarkMode,
+                            onCheckedChange = { onDarkModeChange(it) }
+                        )
+                    }
                     if (hasAppsInside) {
                         Button(onClick = {
                             pickIconLauncher.launch(
@@ -322,3 +352,4 @@ private fun launchApp(context: Context, packageName: String) {
         context.startActivity(launchIntent)
     }
 }
+
